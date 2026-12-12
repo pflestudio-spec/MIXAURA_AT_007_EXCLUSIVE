@@ -17,7 +17,7 @@ inline const char* const kNoteNames[12] = {
 };
 
 inline const char* const kScaleNames[(int) ScaleType::NumScales] = {
-    "Chromatic", "Major", "Minor (Natural)", "Harmonic Minor", "Melodic Minor",
+    "Chromatic (12 notes)", "Major", "Minor (Natural)", "Harmonic Minor", "Melodic Minor",
     "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian",
     "Major Pentatonic", "Minor Pentatonic", "Blues"
 };
