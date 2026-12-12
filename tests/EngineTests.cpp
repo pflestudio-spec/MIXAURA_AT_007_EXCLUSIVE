@@ -261,6 +261,46 @@ static void testAllTwelveNotes() {
     check(ok == 12, "12 notas: cada nota isolada como destino", ok, "/12");
 }
 
+static void testChromaticAllKeys() {
+    int ok = 0;
+    for (int key = 0; key < 12; ++key) {
+        const uint16_t mask = allowedNotes(key, ScaleType::Chromatic, 0x0FFF);
+        if (mask == 0x0FFF) ++ok;
+    }
+    check(ok == 12, "Cromatico: 12 tons x 12 notas disponiveis", ok, "/12");
+}
+
+static void testManualScaleConfirmation() {
+    TuneEngine e; e.prepare(SR, QualityMode::LowLatency);
+    EngineParams p;
+    p.autoKey = AutoKeyMode::Detect;
+    p.scaleConfirmed = true; // usuário confirmou a tonalidade escolhida manualmente
+    p.key = 9; p.scale = ScaleType::Major; // A maior
+    p.retuneMs = 5; p.flexTune = 0;
+    e.setParams(p);
+    auto m = measureMidi(run(e, synthVoice(1.8, [](double) { return 60.2; })), 0.5);
+    const double mean = meanOf(m);
+    check(std::abs(mean - 61.0) < 0.08, "Escala manual confirmada: C4 -> C#4 em A maior", mean, "midi");
+}
+
+static void testLargeDownshiftSeam() {
+    TuneEngine e; e.prepare(SR, QualityMode::LowLatency);
+    EngineParams p;
+    p.scale = ScaleType::Chromatic;
+    p.enabledNotes = (uint16_t) (1u << 6); // F# only: C4 must move down to F#3
+    p.retuneMs = 5; p.flexTune = 0; p.humanize = 0;
+    e.setParams(p);
+    auto x = synthVoice(2.0, [](double) { return 60.0; });
+    auto y = run(e, x);
+    const auto m = measureMidi(y, 0.5);
+    const double mean = meanOf(m);
+    double inStep = 0.0, outStep = 0.0;
+    for (size_t i = 1; i < x.size(); ++i) inStep = std::max(inStep, (double) std::abs(x[i] - x[i - 1]));
+    for (size_t i = 3000; i < y.size(); ++i) outStep = std::max(outStep, (double) std::abs(y[i] - y[i - 1]));
+    check(std::abs(mean - 54.0) < 0.12, "Grande descida: destino F#3", mean, "midi");
+    check(outStep < inStep * 1.7, "Grande descida: sem estalo de janela", outStep / inStep, "x");
+}
+
 static void testAllScales() {
     int ok = 0;
     for (int sc = 0; sc < (int) ScaleType::NumScales; ++sc) {
@@ -372,6 +412,9 @@ int main() {
     testAutoKeyWaitsBeforeConfirmation();
     testSilenceAndNoise();
     testAllTwelveNotes();
+    testChromaticAllKeys();
+    testManualScaleConfirmation();
+    testLargeDownshiftSeam();
     testAllScales();
     testSlide();
     testClicksOnNoteChange();

@@ -57,6 +57,22 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     setupCombo(scale, ParamIDs::scale, "Scale");
     setupCombo(mode, ParamIDs::mode, "Mode");
     setupCombo(autoKey, ParamIDs::autoKey, "Auto-Key");
+    key.box.onChange = [this] {
+        if (syncingDetectedScale) return;
+        manualScaleOverride = true;
+        auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
+        confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
+        confirmScaleBtn.setEnabled(true);
+        keyStatus.setText("Tonalidade manual: confirme a escala", dontSendNotification);
+    };
+    scale.box.onChange = [this] {
+        if (syncingDetectedScale) return;
+        manualScaleOverride = true;
+        auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
+        confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
+        confirmScaleBtn.setEnabled(true);
+        keyStatus.setText("Escala manual: confirme a escala", dontSendNotification);
+    };
     setupKnob(retune, ParamIDs::retune, "Retune Speed");
     setupKnob(humanize, ParamIDs::humanize, "Humanize");
     setupKnob(flex, ParamIDs::flex, "Flex Tune");
@@ -84,7 +100,9 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
         p->beginChangeGesture(); p->setValueNotifyingHost(p->convertTo0to1((float) next)); p->endChangeGesture();
         auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
         confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
-        confirmScaleBtn.setEnabled(false);
+        manualScaleOverride = false;
+        lastSyncedKey = lastSyncedScale = -1;
+        confirmScaleBtn.setEnabled(next != 0);
     };
     addAndMakeVisible(autoKeyBtn);
     confirmScaleBtn.onClick = [this] { proc.confirmDetectedScale(); };
@@ -106,9 +124,21 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     addAndMakeVisible(presetBox);
     addAndMakeVisible(presetLabel);
 
+    licenseEmail.setText(proc.license.getEmail());
+    licenseEmail.setTextToShowWhenEmpty("E-mail da licença", Colour(0xff8794a3));
+    licenseCode.setTextToShowWhenEmpty("Chave de teste / ativação", Colour(0xff8794a3));
+    licenseCode.setPasswordCharacter(0x2022);
+    trialBtn.setButtonText("Teste grátis 7 dias");
+    addAndMakeVisible(licenseEmail); addAndMakeVisible(licenseCode);
+    trialBtn.onClick = [this] { proc.license.startTrial(licenseEmail.getText(), licenseCode.getText()); };
+    activateBtn.onClick = [this] { proc.license.activate(licenseEmail.getText(), licenseCode.getText()); };
+    addAndMakeVisible(trialBtn); addAndMakeVisible(activateBtn);
+    licenseStatus.setJustificationType(Justification::centredLeft);
+    addAndMakeVisible(licenseStatus);
+
     inHist.fill(-1.0f);
     outHist.fill(-1.0f);
-    setSize(900, 580);
+    setSize(900, 620);
     startTimerHz(30);
 }
 
@@ -168,6 +198,11 @@ void AutoTuneEditor::resized() {
 
 
     bypassBtn.setBounds(20, 512, 90, 34);
+    licenseEmail.setBounds(20, 572, 220, 28);
+    licenseCode.setBounds(248, 572, 220, 28);
+    trialBtn.setBounds(476, 572, 120, 28);
+    activateBtn.setBounds(604, 572, 120, 28);
+    licenseStatus.setBounds(732, 572, 156, 28);
     const int noteW = 54, noteX = 124;
     for (int i = 0; i < 12; ++i) noteBtns[(size_t) i].setBounds(noteX + i * (noteW + 4), 512, noteW, 34);
 }
@@ -204,6 +239,7 @@ void AutoTuneEditor::paint(Graphics& g) {
     g.fillRoundedRectangle(14.0f, 128.0f, 234.0f, 364.0f, 8.0f);
     g.fillRoundedRectangle(782.0f, 124.0f, 104.0f, 368.0f, 8.0f);
     g.fillRoundedRectangle(10.0f, 502.0f, 880.0f, 54.0f, 8.0f);
+    g.fillRoundedRectangle(10.0f, 562.0f, 880.0f, 48.0f, 8.0f);
 
     drawTargetDial(g, dialArea);
     drawGraph(g, graphArea);
@@ -334,22 +370,34 @@ void AutoTuneEditor::timerCallback() {
     else if (t.keyConfirmed.load()) {
         const int detectedKey = t.detectedKey.load();
         const int detectedScale = t.detectedMinor.load() ? 2 : 1;
-        if (detectedKey != lastSyncedKey || detectedScale != lastSyncedScale) {
+        if (!manualScaleOverride && (detectedKey != lastSyncedKey || detectedScale != lastSyncedScale)) {
+            syncingDetectedScale = true;
             if (proc.syncDetectedKeySelection()) {
                 lastSyncedKey = detectedKey; lastSyncedScale = detectedScale;
                 auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
                 confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
             }
+            syncingDetectedScale = false;
         }
         const bool confirmed = proc.apvts.getRawParameterValue(ParamIDs::scaleConfirmed)->load() > 0.5f;
-        status = String("Detectado: ") + mixaura::kNoteNames[detectedKey] + (t.detectedMinor.load() ? " menor" : " maior")
-               + (confirmed ? "  |  Escala confirmada" : "  |  confirme a escala");
+        if (manualScaleOverride)
+            status = confirmed ? "Escala manual confirmada" : "Escala manual: confirme";
+        else
+            status = String("Detectado: ") + mixaura::kNoteNames[detectedKey] + (t.detectedMinor.load() ? " menor" : " maior")
+                   + (confirmed ? "  |  Escala confirmada" : "  |  confirme a escala");
         confirmScaleBtn.setEnabled(!confirmed);
     } else {
-        status = "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
-        confirmScaleBtn.setEnabled(false);
+        const bool confirmed = proc.apvts.getRawParameterValue(ParamIDs::scaleConfirmed)->load() > 0.5f;
+        status = manualScaleOverride
+            ? (confirmed ? "Escala manual confirmada" : "Escala manual: confirme")
+            : "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
+        confirmScaleBtn.setEnabled(manualScaleOverride && !confirmed);
     }
     keyStatus.setText(status, dontSendNotification);
+    licenseStatus.setText(proc.license.getStatus(), dontSendNotification);
+    const bool licensed = proc.license.isAuthorized();
+    licenseEmail.setEnabled(!licensed); licenseCode.setEnabled(!licensed);
+    trialBtn.setEnabled(!licensed); activateBtn.setEnabled(!licensed);
     if (autoMode == 0) confirmScaleBtn.setEnabled(false);
 
     if (proc.getCurrentProgram() != lastPreset) {

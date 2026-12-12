@@ -71,6 +71,7 @@ void AutoTuneProcessor::prepareToPlay(double sampleRate, int) {
 
 void AutoTuneProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
+    if (!license.isAuthorized()) { buffer.clear(); return; }
     const int numIn = getTotalNumInputChannels(), numOut = getTotalNumOutputChannels();
     for (int c = numIn; c < numOut; ++c) buffer.clear(c, 0, buffer.getNumSamples());
 
@@ -118,7 +119,8 @@ bool AutoTuneProcessor::syncDetectedKeySelection() {
 }
 
 bool AutoTuneProcessor::confirmDetectedScale() {
-    if (!engine.telemetry.keyConfirmed.load()) return false;
+    // Confirm the current Key/Scale fields. They may be Auto-Key's detection
+    // or a deliberate manual selection by the user.
     auto* param = apvts.getParameter(ParamIDs::scaleConfirmed);
     param->beginChangeGesture();
     param->setValueNotifyingHost(1.0f);

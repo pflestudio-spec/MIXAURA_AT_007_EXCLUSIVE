@@ -26,7 +26,7 @@ void TuneEngine::prepare(double sampleRate, QualityMode q) {
     for (auto& s : shifters) s.allocate(nextPow2(cap * 8), cap);
     keyDetector.prepare(sr);
     fastCoef = coefForMs(5.0f);
-    periodCoef = coefForMs(2.0f);
+    periodCoef = coefForMs(3.5f);
     bypassCoef = coefForMs(20.0f);
     setQuality(q);
 }
@@ -71,7 +71,15 @@ int TuneEngine::chooseTarget(float midi, uint16_t mask) const {
         const int n = base + d;
         if (!isAllowed(mask, n)) continue;
         const float dist = std::abs(midi - (float) n);
-        if (dist < bestDist) { bestDist = dist; best = n; }
+        // Em um empate de tritono (ex.: C4 entre F#3 e F#4), pequenas
+        // variacoes do detector nao devem inverter a oitava escolhida.
+        // Trate diferencas menores que 2 cents como empate e prefira a nota grave.
+        constexpr float tieToleranceSemitones = 0.02f;
+        if (dist < bestDist - tieToleranceSemitones
+            || (std::abs(dist - bestDist) <= tieToleranceSemitones && (best < 0 || n < best))) {
+            bestDist = dist;
+            best = n;
+        }
     }
     // Histerese de 15 cents: nao alterna entre duas notas quando a voz fica no meio.
     if (currentTarget >= 0 && isAllowed(mask, currentTarget)) {
@@ -142,7 +150,7 @@ void TuneEngine::applyControl(const PitchDetector::Result& r) {
                 const float s = std::clamp((sustainSec - 0.12f) / 0.3f, 0.0f, 1.0f);
                 retune += params.humanize * s * 400.0f;
             }
-            retuneCoef = coefForMs(std::max(retune, 0.7f));
+            retuneCoef = coefForMs(std::max(retune, 3.0f));
         }
         targetPeriod = r.periodSamples;
         telemetry.inputMidi.store(m);

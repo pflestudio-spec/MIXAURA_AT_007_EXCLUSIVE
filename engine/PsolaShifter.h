@@ -82,7 +82,13 @@ public:
         // Avoid injecting artificial silence when no grain covers this sample.
         // Use latency-aligned dry audio as fallback and normalize by actual
         // overlap weight to prevent level steps and crackles on transients.
-        return ws > 1e-4f ? y / ws : lastDry;
+        // Blend smoothly to latency-aligned dry audio at low window coverage.
+        // A hard wet/dry switch at a Hann-window edge can create tiny ticks,
+        // especially during larger downward shifts and transient consonants.
+        const float coverage = std::clamp((ws - 0.02f) / 0.23f, 0.0f, 1.0f);
+        const float smoothCoverage = coverage * coverage * (3.0f - 2.0f * coverage);
+        const float wet = ws > 0.02f ? y / ws : lastDry;
+        return lastDry + (wet - lastDry) * smoothCoverage;
     }
 
 private:

@@ -1,6 +1,7 @@
 #pragma once
 #include "Presets.h"
 #include "TuneEngine.h"
+#include "LicenseManager.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace ParamIDs {
@@ -44,6 +45,7 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::AudioProcessorValueTreeState apvts;
     mixaura::TuneEngine engine;
+    MixAuraLicenseManager license;
 
 private:
     std::atomic<float>* p(const juce::String& id) { return apvts.getRawParameterValue(id); }
