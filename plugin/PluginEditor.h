@@ -43,7 +43,7 @@ private:
     MixAuraLookAndFeel lnf;
     Combo key, scale, mode, autoKey;
     Knob retune, humanize, flex, vibrato, tracking, amount;
-    juce::TextButton bypassBtn { "Bypass" }, applyKeyBtn { "Usar tonalidade detectada" };
+    juce::TextButton bypassBtn { "Bypass" }, autoKeyBtn { "Auto-Key" }, confirmScaleBtn { "Confirmar Escala" };
     std::unique_ptr<ButtonAtt> bypassAtt;
     std::array<juce::TextButton, 12> noteBtns;
     std::array<std::unique_ptr<ButtonAtt>, 12> noteAtts;
@@ -51,6 +51,7 @@ private:
     juce::ComboBox presetBox;
 
     int lastPreset = -1;
+    int lastSyncedKey = -1, lastSyncedScale = -1;
 
     juce::Rectangle<float> dialArea, graphArea, meterArea;
     static constexpr int kHistory = 240;
