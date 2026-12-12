@@ -52,6 +52,8 @@ private:
 
     int lastPreset = -1;
     int lastSyncedKey = -1, lastSyncedScale = -1;
+    bool manualScaleOverride = false;
+    bool syncingDetectedScale = false;
 
     juce::Rectangle<float> dialArea, graphArea, meterArea;
     static constexpr int kHistory = 240;
