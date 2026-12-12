@@ -48,6 +48,9 @@ private:
     std::array<juce::TextButton, 12> noteBtns;
     std::array<std::unique_ptr<ButtonAtt>, 12> noteAtts;
     juce::Label keyStatus, presetLabel;
+    juce::TextEditor licenseEmail, licenseCode;
+    juce::TextButton trialBtn { "Teste 7 dias" }, activateBtn { "Ativar licença" };
+    juce::Label licenseStatus;
     juce::ComboBox presetBox;
 
     int lastPreset = -1;
