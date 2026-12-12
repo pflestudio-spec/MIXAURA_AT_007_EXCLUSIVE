@@ -290,7 +290,7 @@ static void testLargeDownshiftSeam() {
     p.enabledNotes = (uint16_t) (1u << 6); // F# only: C4 must move down to F#3
     p.retuneMs = 5; p.flexTune = 0; p.humanize = 0;
     e.setParams(p);
-    auto x = synthVoice(2.0, [](double) { return 60.3; });
+    auto x = synthVoice(2.0, [](double) { return 60.0; });
     auto y = run(e, x);
     const auto m = measureMidi(y, 0.5);
     const double mean = meanOf(m);
