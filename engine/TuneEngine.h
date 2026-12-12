@@ -72,7 +72,7 @@ private:
     int chooseTarget(float midi, uint16_t mask) const;
     float coefForMs(float ms) const;
 
-    static constexpr float kHighQualityMinHz = 50.0f, kLowLatencyMinHz = 80.0f, kMaxHz = 1100.0f;
+    static constexpr float kHighQualityMinHz = 50.0f, kLowLatencyMinHz = 60.0f, kMaxHz = 1100.0f;
     static constexpr int kFifo = 16;
 
     EngineParams params;
