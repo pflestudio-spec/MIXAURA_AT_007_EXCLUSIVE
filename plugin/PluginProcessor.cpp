@@ -118,7 +118,8 @@ bool AutoTuneProcessor::syncDetectedKeySelection() {
 }
 
 bool AutoTuneProcessor::confirmDetectedScale() {
-    if (!engine.telemetry.keyConfirmed.load()) return false;
+    // Confirm the current Key/Scale fields. They may be Auto-Key's detection
+    // or a deliberate manual selection by the user.
     auto* param = apvts.getParameter(ParamIDs::scaleConfirmed);
     param->beginChangeGesture();
     param->setValueNotifyingHost(1.0f);
