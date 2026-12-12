@@ -77,8 +77,18 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
         noteAtts[(size_t) i] = std::make_unique<ButtonAtt>(proc.apvts, ParamIDs::note(i), b);
     }
 
-    applyKeyBtn.onClick = [this] { proc.applyDetectedKey(); };
-    addAndMakeVisible(applyKeyBtn);
+    autoKeyBtn.setClickingTogglesState(true);
+    autoKeyBtn.onClick = [this] {
+        auto* p = proc.apvts.getParameter(ParamIDs::autoKey);
+        const int next = autoKeyBtn.getToggleState() ? 1 : 0;
+        p->beginChangeGesture(); p->setValueNotifyingHost(p->convertTo0to1((float) next)); p->endChangeGesture();
+        auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
+        confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
+        confirmScaleBtn.setEnabled(false);
+    };
+    addAndMakeVisible(autoKeyBtn);
+    confirmScaleBtn.onClick = [this] { proc.confirmDetectedScale(); };
+    addAndMakeVisible(confirmScaleBtn);
     keyStatus.setJustificationType(Justification::centredLeft);
     keyStatus.setFont(Font(FontOptions(13.0f)));
     addAndMakeVisible(keyStatus);
@@ -137,7 +147,8 @@ void AutoTuneEditor::resized() {
     placeCombo(key, 24, 140, 96);
     placeCombo(scale, 128, 140, 110);
     placeCombo(mode, 24, 196, 96);
-    placeCombo(autoKey, 128, 196, 110);
+    autoKeyBtn.setBounds(128, 196, 110, 26);
+    confirmScaleBtn.setBounds(128, 226, 110, 26);
     placeKnob(retune, 26, 308);
     placeKnob(humanize, 134, 308);
 
@@ -154,7 +165,7 @@ void AutoTuneEditor::resized() {
     presetLabel.setBounds(660, 14, 60, 26);
     presetBox.setBounds(720, 14, 166, 26);
     keyStatus.setBounds(24, 432, 214, 20);
-    applyKeyBtn.setBounds(24, 456, 214, 26);
+
 
     bypassBtn.setBounds(20, 512, 90, 34);
     const int noteW = 54, noteX = 124;
@@ -317,14 +328,29 @@ void AutoTuneEditor::timerCallback() {
     }
 
     const int autoMode = (int) proc.apvts.getRawParameterValue(ParamIDs::autoKey)->load();
+    autoKeyBtn.setToggleState(autoMode != 0, dontSendNotification);
     String status;
     if (autoMode == 0) status = "Auto-Key desligado";
-    else if (t.keyConfirmed.load())
-        status = String("Tom: ") + mixaura::kNoteNames[t.detectedKey.load()] + (t.detectedMinor.load() ? " menor" : " maior")
-               + "  (" + String(roundToInt(t.keyConfidence.load() * 100)) + "%)";
-    else status = "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
+    else if (t.keyConfirmed.load()) {
+        const int detectedKey = t.detectedKey.load();
+        const int detectedScale = t.detectedMinor.load() ? 2 : 1;
+        if (detectedKey != lastSyncedKey || detectedScale != lastSyncedScale) {
+            if (proc.syncDetectedKeySelection()) {
+                lastSyncedKey = detectedKey; lastSyncedScale = detectedScale;
+                auto* confirmed = proc.apvts.getParameter(ParamIDs::scaleConfirmed);
+                confirmed->beginChangeGesture(); confirmed->setValueNotifyingHost(0.0f); confirmed->endChangeGesture();
+            }
+        }
+        const bool confirmed = proc.apvts.getRawParameterValue(ParamIDs::scaleConfirmed)->load() > 0.5f;
+        status = String("Detectado: ") + mixaura::kNoteNames[detectedKey] + (t.detectedMinor.load() ? " menor" : " maior")
+               + (confirmed ? "  |  Escala confirmada" : "  |  confirme a escala");
+        confirmScaleBtn.setEnabled(!confirmed);
+    } else {
+        status = "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
+        confirmScaleBtn.setEnabled(false);
+    }
     keyStatus.setText(status, dontSendNotification);
-    applyKeyBtn.setEnabled(autoMode != 0 && t.keyConfirmed.load());
+    if (autoMode == 0) confirmScaleBtn.setEnabled(false);
 
     if (proc.getCurrentProgram() != lastPreset) {
         lastPreset = proc.getCurrentProgram();

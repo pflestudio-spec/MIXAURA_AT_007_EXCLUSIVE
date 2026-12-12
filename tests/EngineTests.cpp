@@ -176,23 +176,27 @@ static void testAutoKey() {
     });
     for (size_t i = 0; i < x.size(); ++i) if (std::fmod(i / SR, 3.2) > 3.0) x[i] = 0; // respiracoes
     int changes = 0, lastKey = -2;
+    double firstConfirmSec = -1.0;
     for (size_t i = 0; i < x.size(); i += 256) {
         float* ch[1] = { &x[i] };
         e.process(ch, 1, (int) std::min<size_t>(256, x.size() - i));
-        const int k = e.telemetry.keyConfirmed.load() ? e.telemetry.detectedKey.load() : -1;
+        const bool confirmed = e.telemetry.keyConfirmed.load();
+        if (confirmed && firstConfirmSec < 0.0) firstConfirmSec = (double) i / SR;
+        const int k = confirmed ? e.telemetry.detectedKey.load() : -1;
         if (k != lastKey && lastKey != -2 && lastKey != -1) ++changes;
         lastKey = k;
     }
     const bool ok = e.telemetry.keyConfirmed.load() && e.telemetry.detectedKey.load() == 7 && !e.telemetry.detectedMinor.load();
     check(ok, "Auto-Key: melodia em G maior -> G maior", e.telemetry.detectedKey.load(), "key");
     check(changes == 0, "Auto-Key: trocas apos confirmacao", changes, "trocas");
+    check(firstConfirmSec >= 0.0 && firstConfirmSec < 3.0, "Auto-Key: confirma em menos de 3 s", firstConfirmSec, "segundos");
 }
 
 static void testAutoKeyWaitsBeforeConfirmation() {
     TuneEngine e;
     e.prepare(SR, QualityMode::LowLatency);
     EngineParams p;
-    p.autoKey = AutoKeyMode::DetectAndApply;
+    p.autoKey = AutoKeyMode::Detect;
     p.key = 0; p.scale = ScaleType::Major; p.retuneMs = 0; p.flexTune = 0;
     e.setParams(p);
     auto x = synthVoice(1.0, [](double) { return 61.2; }); // C# fora de C maior
@@ -294,7 +298,7 @@ static void testClicksOnNoteChange() {
 
 static void testLongSession() {
     TuneEngine e; e.prepare(SR, QualityMode::LowLatency);
-    EngineParams p; p.autoKey = AutoKeyMode::DetectAndApply; e.setParams(p);
+    EngineParams p; p.autoKey = AutoKeyMode::Detect; e.setParams(p);
     auto x = synthVoice(60.0, [](double t) { return 57 + 3 * std::sin(0.5 * t) + 0.2 * std::sin(31 * t); }, 0.003);
     auto y = run(e, x);
     bool finite = true; double peak = 0;
