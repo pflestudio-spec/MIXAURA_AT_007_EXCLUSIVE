@@ -79,7 +79,10 @@ public:
         wsum[ri] = 0.0f;
         lastDry = in[ri];
         ++w;
-        return ws > 1e-4f ? y / std::max(ws, 0.35f) : 0.0f;
+        // Avoid injecting artificial silence when no grain covers this sample.
+        // Use latency-aligned dry audio as fallback and normalize by actual
+        // overlap weight to prevent level steps and crackles on transients.
+        return ws > 1e-4f ? y / ws : lastDry;
     }
 
 private:
