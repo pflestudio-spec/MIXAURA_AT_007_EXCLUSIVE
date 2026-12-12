@@ -126,10 +126,11 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
 
     licenseEmail.setText(proc.license.getEmail());
     licenseEmail.setTextToShowWhenEmpty("E-mail da licença", Colour(0xff8794a3));
-    licenseCode.setTextToShowWhenEmpty("Chave de ativação", Colour(0xff8794a3));
+    licenseCode.setTextToShowWhenEmpty("Chave de teste / ativação", Colour(0xff8794a3));
     licenseCode.setPasswordCharacter(0x2022);
+    trialBtn.setButtonText("Teste grátis 7 dias");
     addAndMakeVisible(licenseEmail); addAndMakeVisible(licenseCode);
-    trialBtn.onClick = [this] { proc.license.startTrial(licenseEmail.getText()); };
+    trialBtn.onClick = [this] { proc.license.startTrial(licenseEmail.getText(), licenseCode.getText()); };
     activateBtn.onClick = [this] { proc.license.activate(licenseEmail.getText(), licenseCode.getText()); };
     addAndMakeVisible(trialBtn); addAndMakeVisible(activateBtn);
     licenseStatus.setJustificationType(Justification::centredLeft);
