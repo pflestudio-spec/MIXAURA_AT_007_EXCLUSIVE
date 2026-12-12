@@ -59,12 +59,7 @@ void TuneEngine::reset() {
 
 uint16_t TuneEngine::currentMask() const {
     const auto& ks = keyDetector.getState();
-    if (params.autoKey == AutoKeyMode::DetectAndApply) {
-        // Nunca use a escala manual padrao enquanto o Auto-Key ainda analisa:
-        // isso afinaria a voz para C maior antes de descobrir a tonalidade real.
-        if (!ks.confirmed) return 0;
-        return allowedNotes(ks.key, ks.minor ? ScaleType::NaturalMinor : ScaleType::Major, params.enabledNotes);
-    }
+    if (params.autoKey == AutoKeyMode::Detect && !params.scaleConfirmed) return 0;
     return allowedNotes(params.key, params.scale, params.enabledNotes);
 }
 
@@ -179,7 +174,7 @@ void TuneEngine::applyControl(const PitchDetector::Result& r) {
 void TuneEngine::process(float* const* channels, int numChannels, int numSamples) {
     numChannels = std::clamp(numChannels, 1, kMaxChannels);
     float inPeak = 0.0f, outPeak = 0.0f, lastShift = 0.0f;
-    const bool waitingForAutoKey = params.autoKey == AutoKeyMode::DetectAndApply && !keyDetector.getState().confirmed;
+    const bool waitingForAutoKey = params.autoKey == AutoKeyMode::Detect && !params.scaleConfirmed;
     const float bypassTarget = (params.bypass || waitingForAutoKey) ? 0.0f : 1.0f;
 
     for (int i = 0; i < numSamples; ++i) {
@@ -193,8 +188,7 @@ void TuneEngine::process(float* const* channels, int numChannels, int numSamples
         shiftSlow += (desiredShift - shiftSlow) * retuneCoef;
         vibTerm += (desiredVib - vibTerm) * fastCoef;
         period += (targetPeriod - period) * periodCoef;
-        // Em Detect + Apply, mantenha o sinal seco desde a primeira amostra
-        // ate a tonalidade ser confirmada; depois entre suavemente no processamento.
+        // Auto-Key mantém o sinal seco até o usuário confirmar a escala detectada.
         if (waitingForAutoKey) bypassGain = 0.0f;
         else bypassGain += (bypassTarget - bypassGain) * bypassCoef;
         const float shift = std::clamp(shiftSlow + vibTerm, -12.0f, 12.0f);
