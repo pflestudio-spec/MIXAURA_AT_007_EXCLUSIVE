@@ -1,6 +1,8 @@
 # MixAura AudioLab — Auto-Tune 007 (VST3 nativo, Windows x64)
 
 ## Situação real desta entrega
+
+O workflow `.github/workflows/build-windows.yml` executa build Release x64 no Windows ao receber push na branch `main` ou por acionamento manual no GitHub Actions. O ZIP VST3 só será considerado entregue após o workflow concluir e o artefato ser publicado.
 | Item | Situação |
 |---|---|
 | Motor DSP (C++17) | Compilado (Linux, Clang/Zig -O2) e **testado: 19/19 testes passaram** (saída completa em `tests/RESULTADOS-engine_tests.txt`) |
