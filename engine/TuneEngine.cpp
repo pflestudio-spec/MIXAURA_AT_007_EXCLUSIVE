@@ -26,7 +26,7 @@ void TuneEngine::prepare(double sampleRate, QualityMode q) {
     for (auto& s : shifters) s.allocate(nextPow2(cap * 8), cap);
     keyDetector.prepare(sr);
     fastCoef = coefForMs(5.0f);
-    periodCoef = coefForMs(2.0f);
+    periodCoef = coefForMs(3.5f);
     bypassCoef = coefForMs(20.0f);
     setQuality(q);
 }
@@ -142,7 +142,7 @@ void TuneEngine::applyControl(const PitchDetector::Result& r) {
                 const float s = std::clamp((sustainSec - 0.12f) / 0.3f, 0.0f, 1.0f);
                 retune += params.humanize * s * 400.0f;
             }
-            retuneCoef = coefForMs(std::max(retune, 0.7f));
+            retuneCoef = coefForMs(std::max(retune, 3.0f));
         }
         targetPeriod = r.periodSamples;
         telemetry.inputMidi.store(m);
