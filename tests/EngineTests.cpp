@@ -196,7 +196,7 @@ static void testAutoKeyWaitsBeforeConfirmation() {
     TuneEngine e;
     e.prepare(SR, QualityMode::LowLatency);
     EngineParams p;
-    p.autoKey = AutoKeyMode::DetectAndApply;
+    p.autoKey = AutoKeyMode::Detect;
     p.key = 0; p.scale = ScaleType::Major; p.retuneMs = 0; p.flexTune = 0;
     e.setParams(p);
     auto x = synthVoice(1.0, [](double) { return 61.2; }); // C# fora de C maior
@@ -298,7 +298,7 @@ static void testClicksOnNoteChange() {
 
 static void testLongSession() {
     TuneEngine e; e.prepare(SR, QualityMode::LowLatency);
-    EngineParams p; p.autoKey = AutoKeyMode::DetectAndApply; e.setParams(p);
+    EngineParams p; p.autoKey = AutoKeyMode::Detect; e.setParams(p);
     auto x = synthVoice(60.0, [](double t) { return 57 + 3 * std::sin(0.5 * t) + 0.2 * std::sin(31 * t); }, 0.003);
     auto y = run(e, x);
     bool finite = true; double peak = 0;
