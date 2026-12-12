@@ -171,7 +171,8 @@ static void testAutoKey() {
     const int mel[] = { 67, 71, 74, 72, 71, 69, 67, 66, 67, 74, 71, 67, 64, 66, 67, 62 };
     auto x = synthVoice(25.0, [&](double t) {
         const int idx = (int) (t / 0.4) % 16;
-        return mel[idx] + 0.15 * std::sin(6.283 * 5 * t);
+        // Cantor 35 cents acima: Auto-Key deve reconhecer a tonalidade mesmo desafinado.
+        return mel[idx] + 0.35 + 0.15 * std::sin(6.283 * 5 * t);
     });
     for (size_t i = 0; i < x.size(); ++i) if (std::fmod(i / SR, 3.2) > 3.0) x[i] = 0; // respiracoes
     int changes = 0, lastKey = -2;
