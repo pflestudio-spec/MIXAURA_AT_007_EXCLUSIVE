@@ -71,6 +71,7 @@ void AutoTuneProcessor::prepareToPlay(double sampleRate, int) {
 
 void AutoTuneProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     juce::ScopedNoDenormals noDenormals;
+    if (!license.isAuthorized()) { buffer.clear(); return; }
     const int numIn = getTotalNumInputChannels(), numOut = getTotalNumOutputChannels();
     for (int c = numIn; c < numOut; ++c) buffer.clear(c, 0, buffer.getNumSamples());
 
