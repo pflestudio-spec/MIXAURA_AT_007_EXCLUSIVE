@@ -14,7 +14,7 @@ namespace mixaura {
 
 enum class QualityMode : int { LowLatency = 0, HighQuality = 1 };
 enum class CorrectionMode : int { Natural = 0, HardTune = 1 };
-enum class AutoKeyMode : int { Off = 0, Detect = 1, DetectAndApply = 2 };
+enum class AutoKeyMode : int { Off = 0, Detect = 1 };
 
 struct EngineParams {
     int key = 0;
@@ -28,6 +28,7 @@ struct EngineParams {
     float tracking = 1.0f;            // 0 exigente .. 1 relaxado
     CorrectionMode mode = CorrectionMode::Natural;
     AutoKeyMode autoKey = AutoKeyMode::Off;
+    bool scaleConfirmed = false;
     bool bypass = false;
 };
 
