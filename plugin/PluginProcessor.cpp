@@ -28,10 +28,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout AutoTuneProcessor::createLay
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::mode, 1 }, "Mode",
         StringArray { "Natural", "Hard Tune" }, 0));
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::autoKey, 1 }, "Auto-Key",
-        StringArray { "Off", "Detect", "Detect + Apply" }, 2));
+        StringArray { "Off", "Auto-Key" }, 1));
     // Nao automatizavel: muda a latencia reportada ao host.
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::quality, 1 }, "Quality",
         StringArray { "Low Latency", "High Quality" }, 0, AudioParameterChoiceAttributes().withAutomatable(false)));
+    layout.add(std::make_unique<AudioParameterBool>(ParameterID { ParamIDs::scaleConfirmed, 1 }, "Confirm Scale", false));
     layout.add(std::make_unique<AudioParameterBool>(ParameterID { ParamIDs::bypass, 1 }, "Bypass", false));
     for (int i = 0; i < 12; ++i)
         layout.add(std::make_unique<AudioParameterBool>(ParameterID { ParamIDs::note(i), 1 },
@@ -48,6 +49,7 @@ AutoTuneProcessor::AutoTuneProcessor()
     amountP = p(ParamIDs::amount); flexP = p(ParamIDs::flex); humanizeP = p(ParamIDs::humanize);
     vibratoP = p(ParamIDs::vibrato); trackingP = p(ParamIDs::tracking); modeP = p(ParamIDs::mode);
     autoKeyP = p(ParamIDs::autoKey); qualityP = p(ParamIDs::quality); bypassP = p(ParamIDs::bypass);
+    scaleConfirmedP = p(ParamIDs::scaleConfirmed);
     for (int i = 0; i < 12; ++i) noteP[(size_t) i] = p(ParamIDs::note(i));
 }
 
@@ -93,13 +95,14 @@ void AutoTuneProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     ep.tracking = trackingP->load() * 0.01f;
     ep.mode = (CorrectionMode) (int) modeP->load();
     ep.autoKey = (AutoKeyMode) (int) autoKeyP->load();
+    ep.scaleConfirmed = scaleConfirmedP->load() > 0.5f;
     ep.bypass = bypassP->load() > 0.5f;
     engine.setParams(ep);
 
     engine.process(buffer.getArrayOfWritePointers(), juce::jmin(numIn, TuneEngine::kMaxChannels), buffer.getNumSamples());
 }
 
-bool AutoTuneProcessor::applyDetectedKey() {
+bool AutoTuneProcessor::syncDetectedKeySelection() {
     if (!engine.telemetry.keyConfirmed.load()) return false;
     const int key = engine.telemetry.detectedKey.load();
     const int scale = engine.telemetry.detectedMinor.load() ? (int) ScaleType::NaturalMinor : (int) ScaleType::Major;
@@ -111,6 +114,15 @@ bool AutoTuneProcessor::applyDetectedKey() {
     };
     set(ParamIDs::key, key);
     set(ParamIDs::scale, scale);
+    return true;
+}
+
+bool AutoTuneProcessor::confirmDetectedScale() {
+    if (!engine.telemetry.keyConfirmed.load()) return false;
+    auto* param = apvts.getParameter(ParamIDs::scaleConfirmed);
+    param->beginChangeGesture();
+    param->setValueNotifyingHost(1.0f);
+    param->endChangeGesture();
     return true;
 }
 
