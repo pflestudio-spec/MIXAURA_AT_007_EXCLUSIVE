@@ -46,13 +46,21 @@ public:
         total *= decay;
 
         if (voiced) {
+            // A nota sustentada pode estar desafinada. Nao a descarte por estar
+            // a mais de 45 cents do semitom: distribua o peso entre as duas
+            // classes vizinhas conforme a fracao MIDI, reduzindo o viés de afinação.
             const int note = (int) std::lround(midiCentre);
-            const bool inTune = std::abs(midiCentre - (float) note) < 0.45f;
-            if (inTune && note == heldNote) heldSec += hopSec;
-            else { heldNote = inTune ? note : -1; heldSec = 0.0; }
+            if (note == heldNote) heldSec += hopSec;
+            else { heldNote = note; heldSec = 0.0; }
             if (heldNote >= 0 && heldSec >= kMinHoldSeconds) {
                 const float wgt = (float) hopSec * confidence;
-                hist[(size_t) (((heldNote % 12) + 12) % 12)] += wgt;
+                const float lowerFloat = std::floor(midiCentre);
+                const int lower = (int) lowerFloat;
+                const float fraction = std::clamp(midiCentre - lowerFloat, 0.0f, 1.0f);
+                const int pc0 = ((lower % 12) + 12) % 12;
+                const int pc1 = (pc0 + 1) % 12;
+                hist[(size_t) pc0] += wgt * (1.0f - fraction);
+                hist[(size_t) pc1] += wgt * fraction;
                 total += wgt;
             }
         } else {
