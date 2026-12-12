@@ -162,7 +162,7 @@ private:
 
     juce::File dataFile;
     std::unique_ptr<juce::PropertiesFile> properties;
-    juce::String deviceId, email, token, pendingAction, pendingEmail, pendingCode;
+    juce::String deviceId, email, token, pendingAction, pendingEmail, pendingCode, status = "Informe seu e-mail e a chave de licença.";
     mutable juce::CriticalSection lock;
     std::atomic<bool> authorized { false };
     std::atomic<juce::int64> expiryTimeMs { 0 };
