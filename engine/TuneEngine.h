@@ -49,7 +49,17 @@ public:
     void setQuality(QualityMode q);                 // sem alocacao
     QualityMode getQuality() const { return quality; }
     int getLatencySamples() const { return latency; }
-    void setParams(const EngineParams& p) { params = p; }
+    void setParams(const EngineParams& p) {
+        if (p.autoKey != params.autoKey) {
+            keyDetector.reset();
+            telemetry.keyConfirmed.store(false);
+            telemetry.detectedKey.store(-1);
+            telemetry.detectedMinor.store(false);
+            telemetry.keyConfidence.store(0.0f);
+            telemetry.keyEvidence.store(0.0f);
+        }
+        params = p;
+    }
     void process(float* const* channels, int numChannels, int numSamples);
     void reset();
 
