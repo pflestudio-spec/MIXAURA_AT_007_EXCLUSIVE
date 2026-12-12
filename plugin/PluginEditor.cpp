@@ -57,7 +57,6 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     setupCombo(scale, ParamIDs::scale, "Scale");
     setupCombo(mode, ParamIDs::mode, "Mode");
     setupCombo(autoKey, ParamIDs::autoKey, "Auto-Key");
-    setupCombo(quality, ParamIDs::quality, "Quality");
     setupKnob(retune, ParamIDs::retune, "Retune Speed");
     setupKnob(humanize, ParamIDs::humanize, "Humanize");
     setupKnob(flex, ParamIDs::flex, "Flex Tune");
@@ -97,39 +96,9 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     addAndMakeVisible(presetBox);
     addAndMakeVisible(presetLabel);
 
-    // ---- Teste Vocal ----
-    testTitle.setText("TESTE VOCAL", dontSendNotification);
-    testTitle.setFont(Font(FontOptions(13.0f, Font::bold)));
-    testTitle.setColour(Label::textColourId, MixAuraLookAndFeel::accent);
-    addAndMakeVisible(testTitle);
-    testInfo.setFont(Font(FontOptions(12.0f)));
-    addAndMakeVisible(testInfo);
-    for (auto* b : { &loadBtn, &playBtn, &rewindBtn, &loopBtn, &abA, &abB }) addAndMakeVisible(*b);
-    loopBtn.setClickingTogglesState(true);
-    loopBtn.setToggleState(proc.player.isLooping(), dontSendNotification);
-    loopBtn.onClick = [this] { proc.player.setLoop(loopBtn.getToggleState()); };
-    abA.setRadioGroupId(7007);
-    abB.setRadioGroupId(7007);
-    abA.setClickingTogglesState(true);
-    abB.setClickingTogglesState(true);
-    (proc.listenOriginal.load() ? abA : abB).setToggleState(true, dontSendNotification);
-    abA.onClick = [this] { proc.listenOriginal.store(abA.getToggleState()); };
-    abB.onClick = [this] { proc.listenOriginal.store(!abB.getToggleState()); };
-    playBtn.onClick = [this] { proc.player.setPlaying(!proc.player.isPlaying()); };
-    rewindBtn.onClick = [this] { proc.player.rewind(); };
-    loadBtn.onClick = [this] {
-        chooser = std::make_unique<FileChooser>("Escolha um audio de voz", File(), proc.player.getWildcard());
-        chooser->launchAsync(FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [this](const FileChooser& fc) {
-            const auto file = fc.getResult();
-            if (file == File()) return;
-            const auto error = proc.player.load(file);
-            if (error.isNotEmpty()) AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon, "Teste Vocal", error);
-        });
-    };
-
     inHist.fill(-1.0f);
     outHist.fill(-1.0f);
-    setSize(900, 680);
+    setSize(900, 580);
     startTimerHz(30);
 }
 
@@ -169,7 +138,6 @@ void AutoTuneEditor::resized() {
     placeCombo(scale, 128, 140, 110);
     placeCombo(mode, 24, 196, 96);
     placeCombo(autoKey, 128, 196, 110);
-    placeCombo(quality, 24, 252, 214);
     placeKnob(retune, 26, 308);
     placeKnob(humanize, 134, 308);
 
@@ -189,14 +157,6 @@ void AutoTuneEditor::resized() {
     applyKeyBtn.setBounds(24, 456, 214, 26);
 
     bypassBtn.setBounds(20, 512, 90, 34);
-    testTitle.setBounds(20, 576, 120, 20);
-    loadBtn.setBounds(20, 600, 150, 32);
-    rewindBtn.setBounds(176, 600, 40, 32);
-    playBtn.setBounds(222, 600, 80, 32);
-    loopBtn.setBounds(308, 600, 64, 32);
-    abA.setBounds(400, 600, 120, 32);
-    abB.setBounds(524, 600, 120, 32);
-    testInfo.setBounds(20, 638, 860, 30);
     const int noteW = 54, noteX = 124;
     for (int i = 0; i < 12; ++i) noteBtns[(size_t) i].setBounds(noteX + i * (noteW + 4), 512, noteW, 34);
 }
@@ -233,7 +193,6 @@ void AutoTuneEditor::paint(Graphics& g) {
     g.fillRoundedRectangle(14.0f, 128.0f, 234.0f, 364.0f, 8.0f);
     g.fillRoundedRectangle(782.0f, 124.0f, 104.0f, 368.0f, 8.0f);
     g.fillRoundedRectangle(10.0f, 502.0f, 880.0f, 54.0f, 8.0f);
-    g.fillRoundedRectangle(10.0f, 568.0f, 880.0f, 104.0f, 8.0f);
 
     drawTargetDial(g, dialArea);
     drawGraph(g, graphArea);
@@ -367,19 +326,6 @@ void AutoTuneEditor::timerCallback() {
     keyStatus.setText(status, dontSendNotification);
     applyKeyBtn.setEnabled(autoMode != 0 && t.keyConfirmed.load());
 
-    // Teste Vocal / presets
-    auto& pl = proc.player;
-    pl.collectGarbage();
-    playBtn.setButtonText(pl.isPlaying() ? "Stop" : "Play");
-    playBtn.setEnabled(pl.hasFile());
-    rewindBtn.setEnabled(pl.hasFile());
-    auto fmt = [](double sec) { return String((int) sec / 60) + ":" + String((int) sec % 60).paddedLeft('0', 2); };
-    testInfo.setText(pl.hasFile()
-        ? pl.getFileName() + "   " + fmt(pl.getPosition()) + " / " + fmt(pl.getLength())
-              + (pl.isPlaying() ? "   - tocando pelo motor" : "   - parado: o plugin processa a faixa do FL Studio")
-              + (proc.listenOriginal.load() ? "   |  ouvindo A (original)" : "   |  ouvindo B (corrigido)")
-        : String("Sem arquivo: o plugin processa a voz da faixa do FL Studio. Use A/B para comparar original x corrigido."),
-        dontSendNotification);
     if (proc.getCurrentProgram() != lastPreset) {
         lastPreset = proc.getCurrentProgram();
         presetBox.setSelectedId(lastPreset + 1, dontSendNotification);

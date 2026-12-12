@@ -41,7 +41,7 @@ private:
 
     AutoTuneProcessor& proc;
     MixAuraLookAndFeel lnf;
-    Combo key, scale, mode, autoKey, quality;
+    Combo key, scale, mode, autoKey;
     Knob retune, humanize, flex, vibrato, tracking, amount;
     juce::TextButton bypassBtn { "Bypass" }, applyKeyBtn { "Usar tonalidade detectada" };
     std::unique_ptr<ButtonAtt> bypassAtt;
@@ -50,11 +50,6 @@ private:
     juce::Label keyStatus, presetLabel;
     juce::ComboBox presetBox;
 
-    // Teste Vocal
-    juce::TextButton loadBtn { "Carregar WAV/MP3" }, playBtn { "Play" }, rewindBtn { "|<" }, loopBtn { "Loop" },
-        abA { "A  Original" }, abB { "B  Corrigido" };
-    juce::Label testInfo, testTitle;
-    std::unique_ptr<juce::FileChooser> chooser;
     int lastPreset = -1;
 
     juce::Rectangle<float> dialArea, graphArea, meterArea;

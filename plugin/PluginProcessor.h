@@ -1,6 +1,5 @@
 #pragma once
 #include "Presets.h"
-#include "TestPlayer.h"
 #include "TuneEngine.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -44,8 +43,6 @@ public:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::AudioProcessorValueTreeState apvts;
     mixaura::TuneEngine engine;
-    TestPlayer player;                       // Teste Vocal (arquivo do usuario)
-    std::atomic<bool> listenOriginal { false }; // A/B: true = A (original), false = B (corrigido)
 
 private:
     std::atomic<float>* p(const juce::String& id) { return apvts.getRawParameterValue(id); }

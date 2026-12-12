@@ -1,5 +1,12 @@
 # MixAura AudioLab — Auto-Tune 007 (VST3 nativo, Windows x64)
 
+## Revisao de teste FL Studio
+- Auto-Key inicia em Detect + Apply por padrao.
+- Teste Vocal (carregamento de arquivo, Play, Loop e A/B) removido da interface.
+- Seletor Quality removido da interface; modo interno de baixa latencia permanece como padrao.
+- PSOLA usa fallback seco alinhado quando nao ha janela de grao cobrindo a amostra, evitando zeros artificiais.
+
+
 ## Situação real desta entrega
 
 O workflow `.github/workflows/build-windows.yml` executa build Release x64 no Windows ao receber push na branch `main` ou por acionamento manual no GitHub Actions. O ZIP VST3 só será considerado entregue após o workflow concluir e o artefato ser publicado.
