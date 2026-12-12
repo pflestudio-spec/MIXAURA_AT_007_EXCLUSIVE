@@ -28,7 +28,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout AutoTuneProcessor::createLay
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::mode, 1 }, "Mode",
         StringArray { "Natural", "Hard Tune" }, 0));
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::autoKey, 1 }, "Auto-Key",
-        StringArray { "Off", "Detect", "Detect + Apply" }, 0));
+        StringArray { "Off", "Detect", "Detect + Apply" }, 2));
     // Nao automatizavel: muda a latencia reportada ao host.
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID { ParamIDs::quality, 1 }, "Quality",
         StringArray { "Low Latency", "High Quality" }, 0, AudioParameterChoiceAttributes().withAutomatable(false)));
@@ -93,12 +93,8 @@ void AutoTuneProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
     ep.tracking = trackingP->load() * 0.01f;
     ep.mode = (CorrectionMode) (int) modeP->load();
     ep.autoKey = (AutoKeyMode) (int) autoKeyP->load();
-    // A/B: "A" ouve o original pelo mesmo caminho (crossfade de 20 ms, latencia identica).
-    ep.bypass = bypassP->load() > 0.5f || listenOriginal.load();
+    ep.bypass = bypassP->load() > 0.5f;
     engine.setParams(ep);
-
-    // Teste Vocal: com um arquivo tocando, ele substitui a entrada da faixa.
-    player.render(buffer, juce::jmin(numOut, TuneEngine::kMaxChannels), getSampleRate());
 
     engine.process(buffer.getArrayOfWritePointers(), juce::jmin(numIn, TuneEngine::kMaxChannels), buffer.getNumSamples());
 }
