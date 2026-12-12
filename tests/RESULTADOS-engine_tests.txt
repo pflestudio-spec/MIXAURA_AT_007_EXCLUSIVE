@@ -1,0 +1,41 @@
+[PASS] Deteccao F0 E2..A5: pior erro                         0.341 cents
+[PASS] Deteccao F0: erros de oitava                          0.000 frames
+[PASS] Correcao Natural: A3 +35c                             0.412 cents
+[PASS] Correcao Natural: E2 -40c (grave)                     0.529 cents
+[PASS] Correcao Hard Tune: A5 +45c (agudo)                   0.435 cents
+[PASS] Vibrato: centro corrigido p/ C4                       0.424 cents
+[PASS] Vibrato: profundidade pico-a-pico preservada         85.454 cents
+[PASS] Escala C maior: C#+20c -> D4                         62.001 midi
+[PASS] Nota E desabilitada: evita E4                        64.998 midi
+[PASS] Auto-Key: melodia em G maior -> G maior               7.000 key
+[PASS] Auto-Key: trocas apos confirmacao                     0.000 trocas
+[PASS] Silencio/ruido: sem explosao de nivel                 0.089 pico
+[PASS] 12 notas: cada nota isolada como destino             12.000 /12
+[PASS] 13 escalas x 3 tons: saida sempre na escala          39.000 /39
+[PASS] Slide G3->C4: sem saltos > 1.5 st entre frames        0.000 saltos
+[PASS] Troca de notas (Hard Tune): sem cliques (max delta / entrada)      0.980 x
+[PASS] Sessao de 60 s (Auto-Key aplicado): sem NaN/estouro      0.098 pico
+       preset                  erro(c)   degrau     pico oitava
+       (medicao da ENTRADA: 0 frames fora da faixa nas viradas de nota)
+       Auto-Tune Natural         15.10     0.60x    0.233      0
+       Auto-Tune Voz Natural     14.73     1.00x    0.233      0
+       Auto-Tune Suave           12.31     0.64x    0.233      0
+       Auto-Tune Equilibrado     10.30     0.69x    0.233      0
+       Auto-Tune Vocal Profissional    12.11     0.94x    0.233      0
+       Auto-Tune Forte            9.15     0.84x    0.233      0
+       Auto-Tune Rapido           9.18     0.86x    0.233      0
+       Auto-Tune Melodico         7.53     0.61x    0.233      0
+       Auto-Tune Pesado           5.60     0.70x    0.233      0
+       Auto-Tune Trap Pesado      4.70     0.64x    0.233      0
+       Auto-Tune Funk             8.34     0.94x    0.233      0
+       Auto-Tune Funk Melodico     9.61     0.85x    0.233      0
+       Auto-Tune Matue            5.37     0.89x    0.233      0
+       Auto-Tune Teto             6.86     1.00x    0.233      0
+       Auto-Tune WIU              8.01     0.82x    0.233      0
+       Auto-Tune Will             9.52     0.75x    0.233      0
+[PASS] Presets: todos sem NaN/clique/estouro/oitava         16.000 /16
+[PASS] Presets: Hard Trap corrige mais que Natural Vocal      4.701 cents
+[INFO] Baixa Latencia latencia = 1204 amostras (25.1 ms)  CPU estereo = 6.92% de 1 nucleo
+[INFO] Alta Qualidade latencia = 1924 amostras (40.1 ms)  CPU estereo = 25.81% de 1 nucleo
+
+TODOS OS TESTES PASSARAM (0 falha(s))

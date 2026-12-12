@@ -1,0 +1,35 @@
+name: Build Windows VST3
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.4
+          path: JUCE
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DJUCE_DIR=JUCE
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Run DSP tests
+        run: .\build\Release\engine_tests.exe
+      - name: Package VST3
+        shell: pwsh
+        run: |
+          $p = "build\MixAuraAutoTune007_artefacts\Release\VST3\Auto-Tune 007.vst3"
+          if (!(Test-Path $p)) { throw "VST3 artifact not found: $p" }
+          Compress-Archive -Path $p -DestinationPath "MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3
+          path: MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip
+          if-no-files-found: error
