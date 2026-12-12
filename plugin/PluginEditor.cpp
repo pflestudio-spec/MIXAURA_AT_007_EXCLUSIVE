@@ -369,9 +369,11 @@ void AutoTuneEditor::timerCallback() {
                    + (confirmed ? "  |  Escala confirmada" : "  |  confirme a escala");
         confirmScaleBtn.setEnabled(!confirmed);
     } else {
-        status = manualScaleOverride ? "Escala manual: confirme" :
-            "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
-        confirmScaleBtn.setEnabled(manualScaleOverride);
+        const bool confirmed = proc.apvts.getRawParameterValue(ParamIDs::scaleConfirmed)->load() > 0.5f;
+        status = manualScaleOverride
+            ? (confirmed ? "Escala manual confirmada" : "Escala manual: confirme")
+            : "Analisando... " + String(t.keyEvidence.load(), 1) + " s de evidencia";
+        confirmScaleBtn.setEnabled(manualScaleOverride && !confirmed);
     }
     keyStatus.setText(status, dontSendNotification);
     if (autoMode == 0) confirmScaleBtn.setEnabled(false);
