@@ -6,7 +6,7 @@
 namespace ParamIDs {
 inline const juce::String key { "key" }, scale { "scale" }, retune { "retuneSpeed" }, amount { "amount" },
     flex { "flexTune" }, humanize { "humanize" }, vibrato { "naturalVibrato" }, tracking { "tracking" },
-    mode { "mode" }, autoKey { "autoKey" }, quality { "quality" }, bypass { "bypass" };
+    mode { "mode" }, autoKey { "autoKey" }, quality { "quality" }, bypass { "bypass" }, scaleConfirmed { "scaleConfirmed" };
 inline juce::String note(int i) { return "note" + juce::String(i); }
 }
 
@@ -37,8 +37,9 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*, int) override;
 
-    // Copia a tonalidade detectada pelo Auto-Key para Key/Scale (thread de mensagens).
-    bool applyDetectedKey();
+    // Atualiza os campos Key/Scale com a detecção; a correção só começa após confirmação.
+    bool syncDetectedKeySelection();
+    bool confirmDetectedScale();
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::AudioProcessorValueTreeState apvts;
@@ -47,7 +48,7 @@ public:
 private:
     std::atomic<float>* p(const juce::String& id) { return apvts.getRawParameterValue(id); }
     std::atomic<float> *keyP, *scaleP, *retuneP, *amountP, *flexP, *humanizeP, *vibratoP, *trackingP,
-        *modeP, *autoKeyP, *qualityP, *bypassP;
+        *modeP, *autoKeyP, *qualityP, *bypassP, *scaleConfirmedP;
     std::array<std::atomic<float>*, 12> noteP {};
     int activeQuality = -1;
     int currentPreset = 0;
