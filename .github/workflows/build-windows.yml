@@ -1,35 +1,59 @@
 name: Build Windows VST3
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: windows-2022
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Checkout plugin source
+        uses: actions/checkout@v4
+
+      - name: Configure MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-      - uses: actions/checkout@v4
+
+      - name: Checkout JUCE 8.0.4
+        uses: actions/checkout@v4
         with:
           repository: juce-framework/JUCE
           ref: 8.0.4
           path: JUCE
-      - name: Configure
+
+      - name: Configure CMake
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DJUCE_DIR=JUCE
-      - name: Build
+
+      - name: Build plugin and DSP tests
         run: cmake --build build --config Release --parallel
+
       - name: Run DSP tests
-        run: .\build\Release\engine_tests.exe
+        shell: pwsh
+        run: |
+          $test = Get-ChildItem -Path build -Recurse -Filter "engine_tests.exe" | Select-Object -First 1
+          if ($null -eq $test) { throw "engine_tests.exe was not produced by the build." }
+          & $test.FullName
+          if ($LASTEXITCODE -ne 0) { throw "DSP tests failed with exit code $LASTEXITCODE." }
+
       - name: Package VST3
         shell: pwsh
         run: |
-          $p = "build\MixAuraAutoTune007_artefacts\Release\VST3\Auto-Tune 007.vst3"
-          if (!(Test-Path $p)) { throw "VST3 artifact not found: $p" }
-          Compress-Archive -Path $p -DestinationPath "MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip" -Force
-      - uses: actions/upload-artifact@v4
+          $plugin = Get-ChildItem -Path build -Recurse -Directory -Filter "*.vst3" | Select-Object -First 1
+          if ($null -eq $plugin) { throw "No .vst3 bundle was produced by CMake." }
+          Compress-Archive -Path $plugin.FullName -DestinationPath "MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip" -Force
+          Get-Item "MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip" | Format-List Name,Length
+
+      - name: Upload Windows VST3
+        uses: actions/upload-artifact@v4
         with:
           name: MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3
           path: MIXAURA_AT_007_EXCLUSIVE-Windows-x64-VST3.zip
           if-no-files-found: error
+          retention-days: 30
