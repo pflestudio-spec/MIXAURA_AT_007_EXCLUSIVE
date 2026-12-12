@@ -188,6 +188,24 @@ static void testAutoKey() {
     check(changes == 0, "Auto-Key: trocas apos confirmacao", changes, "trocas");
 }
 
+static void testAutoKeyWaitsBeforeConfirmation() {
+    TuneEngine e;
+    e.prepare(SR, QualityMode::LowLatency);
+    EngineParams p;
+    p.autoKey = AutoKeyMode::DetectAndApply;
+    p.key = 0; p.scale = ScaleType::Major; p.retuneMs = 0; p.flexTune = 0;
+    e.setParams(p);
+    auto x = synthVoice(1.0, [](double) { return 61.2; }); // C# fora de C maior
+    const auto original = x;
+    auto y = run(e, x);
+    const size_t latency = (size_t) e.getLatencySamples();
+    double maxError = 0.0;
+    for (size_t i = latency + 64; i < y.size(); ++i)
+        maxError = std::max(maxError, (double) std::abs(y[i] - original[i - latency]));
+    check(!e.telemetry.keyConfirmed.load() && maxError < 1e-6,
+          "Auto-Key: sinal seco ate confirmar tonalidade", maxError, "erro maximo");
+}
+
 static void testSilenceAndNoise() {
     TuneEngine e;
     e.prepare(SR, QualityMode::LowLatency);
@@ -347,6 +365,7 @@ int main() {
     testScaleRespected();
     testDisabledNote();
     testAutoKey();
+    testAutoKeyWaitsBeforeConfirmation();
     testSilenceAndNoise();
     testAllTwelveNotes();
     testAllScales();
