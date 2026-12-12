@@ -193,7 +193,10 @@ void TuneEngine::process(float* const* channels, int numChannels, int numSamples
         shiftSlow += (desiredShift - shiftSlow) * retuneCoef;
         vibTerm += (desiredVib - vibTerm) * fastCoef;
         period += (targetPeriod - period) * periodCoef;
-        bypassGain += (bypassTarget - bypassGain) * bypassCoef;
+        // Em Detect + Apply, mantenha o sinal seco desde a primeira amostra
+        // ate a tonalidade ser confirmada; depois entre suavemente no processamento.
+        if (waitingForAutoKey) bypassGain = 0.0f;
+        else bypassGain += (bypassTarget - bypassGain) * bypassCoef;
         const float shift = std::clamp(shiftSlow + vibTerm, -12.0f, 12.0f);
         const float ratio = std::exp2(shift / 12.0f);
         lastShift = shift;
