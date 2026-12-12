@@ -124,9 +124,20 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     addAndMakeVisible(presetBox);
     addAndMakeVisible(presetLabel);
 
+    licenseEmail.setText(proc.license.getEmail());
+    licenseEmail.setTextToShowWhenEmpty("E-mail da licença", Colour(0xff8794a3));
+    licenseCode.setTextToShowWhenEmpty("Chave de ativação", Colour(0xff8794a3));
+    licenseCode.setPasswordCharacter(0x2022);
+    addAndMakeVisible(licenseEmail); addAndMakeVisible(licenseCode);
+    trialBtn.onClick = [this] { proc.license.startTrial(licenseEmail.getText()); };
+    activateBtn.onClick = [this] { proc.license.activate(licenseEmail.getText(), licenseCode.getText()); };
+    addAndMakeVisible(trialBtn); addAndMakeVisible(activateBtn);
+    licenseStatus.setJustificationType(Justification::centredLeft);
+    addAndMakeVisible(licenseStatus);
+
     inHist.fill(-1.0f);
     outHist.fill(-1.0f);
-    setSize(900, 580);
+    setSize(900, 620);
     startTimerHz(30);
 }
 
@@ -186,6 +197,11 @@ void AutoTuneEditor::resized() {
 
 
     bypassBtn.setBounds(20, 512, 90, 34);
+    licenseEmail.setBounds(20, 572, 220, 28);
+    licenseCode.setBounds(248, 572, 220, 28);
+    trialBtn.setBounds(476, 572, 120, 28);
+    activateBtn.setBounds(604, 572, 120, 28);
+    licenseStatus.setBounds(732, 572, 156, 28);
     const int noteW = 54, noteX = 124;
     for (int i = 0; i < 12; ++i) noteBtns[(size_t) i].setBounds(noteX + i * (noteW + 4), 512, noteW, 34);
 }
@@ -222,6 +238,7 @@ void AutoTuneEditor::paint(Graphics& g) {
     g.fillRoundedRectangle(14.0f, 128.0f, 234.0f, 364.0f, 8.0f);
     g.fillRoundedRectangle(782.0f, 124.0f, 104.0f, 368.0f, 8.0f);
     g.fillRoundedRectangle(10.0f, 502.0f, 880.0f, 54.0f, 8.0f);
+    g.fillRoundedRectangle(10.0f, 562.0f, 880.0f, 48.0f, 8.0f);
 
     drawTargetDial(g, dialArea);
     drawGraph(g, graphArea);
@@ -376,6 +393,10 @@ void AutoTuneEditor::timerCallback() {
         confirmScaleBtn.setEnabled(manualScaleOverride && !confirmed);
     }
     keyStatus.setText(status, dontSendNotification);
+    licenseStatus.setText(proc.license.getStatus(), dontSendNotification);
+    const bool licensed = proc.license.isAuthorized();
+    licenseEmail.setEnabled(!licensed); licenseCode.setEnabled(!licensed);
+    trialBtn.setEnabled(!licensed); activateBtn.setEnabled(!licensed);
     if (autoMode == 0) confirmScaleBtn.setEnabled(false);
 
     if (proc.getCurrentProgram() != lastPreset) {
