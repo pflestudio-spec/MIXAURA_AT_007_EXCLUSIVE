@@ -59,8 +59,12 @@ void TuneEngine::reset() {
 
 uint16_t TuneEngine::currentMask() const {
     const auto& ks = keyDetector.getState();
-    if (params.autoKey == AutoKeyMode::DetectAndApply && ks.confirmed)
+    if (params.autoKey == AutoKeyMode::DetectAndApply) {
+        // Nunca use a escala manual padrao enquanto o Auto-Key ainda analisa:
+        // isso afinaria a voz para C maior antes de descobrir a tonalidade real.
+        if (!ks.confirmed) return 0;
         return allowedNotes(ks.key, ks.minor ? ScaleType::NaturalMinor : ScaleType::Major, params.enabledNotes);
+    }
     return allowedNotes(params.key, params.scale, params.enabledNotes);
 }
 
@@ -175,7 +179,8 @@ void TuneEngine::applyControl(const PitchDetector::Result& r) {
 void TuneEngine::process(float* const* channels, int numChannels, int numSamples) {
     numChannels = std::clamp(numChannels, 1, kMaxChannels);
     float inPeak = 0.0f, outPeak = 0.0f, lastShift = 0.0f;
-    const float bypassTarget = params.bypass ? 0.0f : 1.0f;
+    const bool waitingForAutoKey = params.autoKey == AutoKeyMode::DetectAndApply && !keyDetector.getState().confirmed;
+    const float bypassTarget = (params.bypass || waitingForAutoKey) ? 0.0f : 1.0f;
 
     for (int i = 0; i < numSamples; ++i) {
         float mono = 0.0f;
