@@ -1,6 +1,10 @@
 #pragma once
 #include "PluginProcessor.h"
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <atomic>
+#include <mutex>
+#include <string>
+#include <thread>
 
 class MixAuraLookAndFeel : public juce::LookAndFeel_V4 {
 public:
@@ -53,7 +57,13 @@ private:
     juce::TextButton requestLicenseBtn { "Solicitar aprovação" }, activateLicenseBtn { "Ativar licença" };
     juce::Label licenseStatus;
     bool licenseCheckDone = false;
+    bool licenseTokenPresent = false;
     int licenseCheckTicks = 0;
+    std::atomic<bool> licenseCheckRunning { false };
+    std::atomic<bool> licenseCheckFinished { false };
+    std::thread licenseThread;
+    std::mutex licenseMessageMutex;
+    std::string licenseMessage;
     juce::ComboBox presetBox;
 
     int lastPreset = -1;

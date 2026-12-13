@@ -122,6 +122,9 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     activateLicenseBtn.onClick = [this] {
         juce::String message;
         if (proc.activateLicense(licenseEmail.getText(), licenseCode.getText(), message)) {
+            licenseTokenPresent = true;
+            licenseCheckDone = true;
+            licenseCheckTicks = 0;
             licenseStatus.setText(message, dontSendNotification);
             setProcessingUiVisible(true);
             repaint();
@@ -136,11 +139,16 @@ AutoTuneEditor::AutoTuneEditor(AutoTuneProcessor& p) : AudioProcessorEditor(p), 
     inHist.fill(-1.0f);
     outHist.fill(-1.0f);
     setSize(900, 580);
+    licenseTokenPresent = proc.hasStoredLicenseToken();
     setProcessingUiVisible(proc.isLicensed());
     startTimerHz(30);
 }
 
-AutoTuneEditor::~AutoTuneEditor() { setLookAndFeel(nullptr); }
+AutoTuneEditor::~AutoTuneEditor() {
+    stopTimer();
+    if (licenseThread.joinable()) licenseThread.join();
+    setLookAndFeel(nullptr);
+}
 
 void AutoTuneEditor::setProcessingUiVisible(bool visible) {
     juce::Component* components[] = { &key.box, &key.label, &scale.box, &scale.label,
@@ -372,14 +380,33 @@ void AutoTuneEditor::drawMeters(Graphics& g, Rectangle<float> a) {
 }
 
 void AutoTuneEditor::timerCallback() {
-    if (proc.hasStoredLicenseToken() && (!licenseCheckDone || ++licenseCheckTicks >= 300)) {
-        juce::String message;
-        proc.validateStoredLicense(message);
+    if (licenseCheckFinished.exchange(false)) {
+        std::string message;
+        {
+            const std::lock_guard<std::mutex> lock(licenseMessageMutex);
+            message = licenseMessage;
+        }
         licenseCheckDone = true;
         licenseCheckTicks = 0;
         setProcessingUiVisible(proc.isLicensed());
-        licenseStatus.setText(message, dontSendNotification);
+        licenseStatus.setText(juce::String::fromUTF8(message.c_str()), dontSendNotification);
     }
+
+    if (licenseTokenPresent && (!licenseCheckDone || ++licenseCheckTicks >= 1800)
+        && !licenseCheckRunning.exchange(true)) {
+        if (licenseThread.joinable()) licenseThread.join();
+        licenseThread = std::thread([this] {
+            juce::String message;
+            proc.validateStoredLicense(message);
+            {
+                const std::lock_guard<std::mutex> lock(licenseMessageMutex);
+                licenseMessage = message.toStdString();
+            }
+            licenseCheckFinished.store(true);
+            licenseCheckRunning.store(false);
+        });
+    }
+
     if (!proc.isLicensed()) { repaint(); return; }
     const auto& t = proc.engine.telemetry;
     const bool voiced = t.voiced.load();
