@@ -38,6 +38,7 @@ private:
     void drawTargetDial(juce::Graphics&, juce::Rectangle<float>);
     void drawGraph(juce::Graphics&, juce::Rectangle<float>);
     void drawMeters(juce::Graphics&, juce::Rectangle<float>);
+    void setProcessingUiVisible(bool visible);
 
     AutoTuneProcessor& proc;
     MixAuraLookAndFeel lnf;
@@ -48,6 +49,11 @@ private:
     std::array<juce::TextButton, 12> noteBtns;
     std::array<std::unique_ptr<ButtonAtt>, 12> noteAtts;
     juce::Label keyStatus, presetLabel;
+    juce::TextEditor licenseEmail, licenseCode;
+    juce::TextButton requestLicenseBtn { "Solicitar aprovação" }, activateLicenseBtn { "Ativar licença" };
+    juce::Label licenseStatus;
+    bool licenseCheckDone = false;
+    int licenseCheckTicks = 0;
     juce::ComboBox presetBox;
 
     int lastPreset = -1;

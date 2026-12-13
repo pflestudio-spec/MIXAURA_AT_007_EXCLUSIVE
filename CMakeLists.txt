@@ -39,6 +39,10 @@ target_sources(MixAuraAutoTune007 PRIVATE plugin/PluginProcessor.cpp plugin/Plug
 target_include_directories(MixAuraAutoTune007 PRIVATE plugin)
 target_compile_definitions(MixAuraAutoTune007 PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
+if(WIN32)
+    target_link_libraries(MixAuraAutoTune007 PRIVATE winhttp)
+endif()
+
 target_link_libraries(MixAuraAutoTune007
     PRIVATE mixaura_engine juce::juce_audio_utils
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)

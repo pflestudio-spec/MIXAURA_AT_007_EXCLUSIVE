@@ -1,6 +1,7 @@
 #pragma once
 #include "Presets.h"
 #include "TuneEngine.h"
+#include "LicenseClient.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace ParamIDs {
@@ -41,6 +42,12 @@ public:
     bool syncDetectedKeySelection();
     bool confirmDetectedScale();
 
+    bool isLicensed() const noexcept { return licenseClient.isLicensed(); }
+    bool hasStoredLicenseToken() const { return licenseClient.hasStoredToken(); }
+    bool requestLicenseApproval(const juce::String& email, juce::String& message) { return licenseClient.requestApproval(email, message); }
+    bool activateLicense(const juce::String& email, const juce::String& code, juce::String& message) { return licenseClient.activate(email, code, message); }
+    bool validateStoredLicense(juce::String& message) { return licenseClient.validateStored(message); }
+
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::AudioProcessorValueTreeState apvts;
     mixaura::TuneEngine engine;
@@ -52,6 +59,7 @@ private:
     std::array<std::atomic<float>*, 12> noteP {};
     int activeQuality = -1;
     int currentPreset = 0;
+    MixAuraLicenseClient licenseClient;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AutoTuneProcessor)
 };
